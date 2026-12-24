@@ -1,2 +1,3 @@
 *.yc
 docker-compose.yml
+data/

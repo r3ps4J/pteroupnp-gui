@@ -1,9 +1,11 @@
 services:
   ptero-upnp:
     build: .
-    network_mode: host
-    restart: on-failure
+    network_mode: host # required to reach the UPnP gateway; UI on http://<host>:8501
+    restart: unless-stopped
     environment:
       - PANEL_URL=http://localhost
       - API_KEY=
-~
+      - UI_PASSWORD= # optional, leave empty to disable
+    volumes:
+      - ./data:/data

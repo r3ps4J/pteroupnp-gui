@@ -13,8 +13,11 @@ RUN pip install --no-cache-dir -r requirements.txt
 # gcc is only needed to build miniupnpc, remove it after to keep the image lean
 RUN apt-get purge -y gcc && apt-get autoremove -y
 
-COPY main.py .
+COPY core.py app.py ./
 
 ENV PYTHONUNBUFFERED=1
+ENV DB_PATH=/data/pteroupnp.db
+VOLUME /data
 
-CMD ["python", "main.py"]
+EXPOSE 8501
+CMD ["streamlit", "run", "app.py", "--server.port=8501", "--server.address=0.0.0.0", "--server.headless=true"]
