@@ -135,6 +135,7 @@ except Exception as e:
     st.stop()
 
 approved = core.approved()
+since_map = core.approved_since()
 
 # Router state is only queried on first load, refresh, and after an action.
 if "live" not in st.session_state:
@@ -272,13 +273,11 @@ for server, items in shown.items():
                 apply("forward", items)
             if ui.button("Remove all", variant="destructive", key=f"ra_{server}", disabled=n_fw == 0):
                 apply("remove", items)
-        widths = [1, 1, 2, 1.4]
+        widths = [0.9, 0.9, 1.6, 1.1, 1.9, 1.9, 1.4]
         with st.container(border=True):
             hdr = st.columns(widths, gap="small")
-            hdr[0].markdown(cell("Port", "pt-head"), unsafe_allow_html=True)
-            hdr[1].markdown(cell("Protocol", "pt-head"), unsafe_allow_html=True)
-            hdr[2].markdown(cell("Status", "pt-head"), unsafe_allow_html=True)
-            hdr[3].markdown(cell("Action", "pt-head"), unsafe_allow_html=True)
+            for col, title in zip(hdr, ["Port", "Protocol", "Bind IP", "Primary", "Status", "Forwarded since", "Action"]):
+                col.markdown(cell(title, "pt-head"), unsafe_allow_html=True)
             for a in items:
                 s = status(a)
                 c = st.columns(widths, gap="small", vertical_alignment="center")
@@ -286,9 +285,13 @@ for server, items in shown.items():
                     cell(f"<span class='pt-rowm'></span><b>{a['port']}</b>", "pt-right"), unsafe_allow_html=True
                 )
                 c[1].markdown(cell(a["proto"]), unsafe_allow_html=True)
+                c[2].markdown(cell(a["ip"]), unsafe_allow_html=True)
+                c[3].markdown(cell("★ Primary" if a.get("primary") else ""), unsafe_allow_html=True)
                 text, color = BADGE[s]
-                c[2].markdown(cell(f"<span class='pt-badge pt-{color}'>{text}</span>"), unsafe_allow_html=True)
-                with c[3]:
+                c[4].markdown(cell(f"<span class='pt-badge pt-{color}'>{text}</span>"), unsafe_allow_html=True)
+                since = since_map.get((a["port"], a["proto"]))
+                c[5].markdown(cell(since[:16] if since else "–"), unsafe_allow_html=True)
+                with c[6]:
                     if s == "forwarded":
                         if ui.button("Remove", variant="outline", key=f"rm_{a['port']}_{a['proto']}"):
                             apply("remove", [a])

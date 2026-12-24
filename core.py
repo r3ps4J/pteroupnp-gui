@@ -86,6 +86,7 @@ def load_allocations(node_id: int) -> list[dict]:
             "egg": ((rel.get("egg") or {}).get("attributes") or {}).get("name"),
             "created": (s.get("created_at") or "")[:10],
             "owner": (((rel.get("user") or {}).get("attributes")) or {}).get("username"),
+            "primary_alloc": s.get("allocation"),
         }
         for a in (rel.get("allocations") or {}).get("data") or []:
             owner[a["attributes"]["id"]] = (s["name"], info)
@@ -107,6 +108,7 @@ def load_allocations(node_id: int) -> list[dict]:
                     "port": a["port"],
                     "proto": proto,
                     "alias": alias,
+                    "primary": info.get("primary_alloc") == a["id"],
                 }
             )
     return sorted(rows, key=lambda r: (r["port"], r["proto"]))
@@ -134,6 +136,12 @@ def approved() -> dict[tuple[int, str], str]:
         return {(r["port"], r["proto"]): r["label"] for r in c.execute("SELECT * FROM mappings")}
 
 
+def approved_since() -> dict[tuple[int, str], str]:
+    """(port, proto) -> UTC timestamp 'YYYY-MM-DD HH:MM:SS' of when it was first approved."""
+    with db() as c:
+        return {(r["port"], r["proto"]): r["created_at"] for r in c.execute("SELECT * FROM mappings")}
+
+
 # ---------------------------------------------------------------- Forwarding
 def is_forwarded(upnp: miniupnpc.UPnP, port: int, proto: str) -> bool:
     try:
@@ -149,7 +157,8 @@ def forward(upnp: miniupnpc.UPnP, local_ip: str, port: int, proto: str, label: s
         if ok:
             with db() as c:
                 c.execute(
-                    "INSERT OR REPLACE INTO mappings (port, proto, label) VALUES (?, ?, ?)",
+                    "INSERT INTO mappings (port, proto, label) VALUES (?, ?, ?) "
+                    "ON CONFLICT(port, proto) DO UPDATE SET label = excluded.label",
                     (port, proto, label),
                 )
         return ok
