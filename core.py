@@ -73,8 +73,17 @@ def load_allocations(node_id: int) -> list[dict]:
     # allocation id -> server name
     owner = {}
     for s in servers:
+        limits = s.get("limits") or {}
+        info = {
+            "identifier": s.get("identifier"),
+            "description": s.get("description") or "",
+            "suspended": bool(s.get("suspended")),
+            "memory": limits.get("memory"),
+            "cpu": limits.get("cpu"),
+            "disk": limits.get("disk"),
+        }
         for a in s.get("relationships", {}).get("allocations", {}).get("data", []):
-            owner[a["attributes"]["id"]] = s["name"]
+            owner[a["attributes"]["id"]] = (s["name"], info)
 
     rows = []
     for a in api_get_all(f"nodes/{node_id}/allocations"):
@@ -82,11 +91,13 @@ def load_allocations(node_id: int) -> list[dict]:
         assigned = a.get("assigned", a.get("server_id") is not None)
         if not assigned or a["ip"] in IGNORE_IP or alias in IGNORE_ALIAS:
             continue
+        name, info = owner.get(a["id"], ("?", {}))
         first = alias.split()[0].upper() if alias else ""
         for proto in [first] if first in ("TCP", "UDP") else ["TCP", "UDP"]:
             rows.append(
                 {
-                    "server": owner.get(a["id"], "?"),
+                    "server": name,
+                    "info": info,
                     "ip": a["ip"],
                     "port": a["port"],
                     "proto": proto,

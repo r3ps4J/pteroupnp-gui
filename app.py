@@ -185,27 +185,55 @@ if not shown:
 BADGE = {"forwarded": ("Forwarded", "green"), "pending": ("Not forwarded", "gray"),
          "missing": ("Missing on router", "orange")}
 
-# ---- one collapsed card per server; actions only ever affect that server
+def fmt_mb(v) -> str:
+    if not v:
+        return "unlimited"
+    return f"{v / 1024:g} GB" if v >= 1024 else f"{v} MB"
+
+
+def right(text: str) -> str:
+    return f"<div style='text-align:right'>{text}</div>"
+
+
+# ---- one collapsed card per server; actions only ever affect that server.
+# The expander label must stay constant, otherwise Streamlit resets it (collapses) on every rerun.
 for server, items in shown.items():
     n_fw = sum(status(a) == "forwarded" for a in items)
-    with st.expander(f"**{server}**  ·  {n_fw}/{len(items)} forwarded", expanded=bool(query.strip())):
-        bulk = st.columns([4, 1.4, 1.4])
-        bulk[0].caption(f"{len(items)} port{'s' if len(items) != 1 else ''} on this server")
-        with bulk[1]:
+    info = items[0].get("info") or {}
+    with st.expander(f"**{server}**", expanded=bool(query.strip())):
+        top = st.columns([5, 4], vertical_alignment="center")
+        with top[0]:
+            bits = [
+                f"`{info['identifier']}`" if info.get("identifier") else None,
+                "🚫 Suspended" if info.get("suspended") else None,
+                f"RAM {fmt_mb(info.get('memory'))}" if "memory" in info else None,
+                f"CPU {info['cpu']}%" if info.get("cpu") else ("CPU unlimited" if "cpu" in info else None),
+                f"Disk {fmt_mb(info.get('disk'))}" if "disk" in info else None,
+                f"{n_fw}/{len(items)} forwarded",
+            ]
+            st.caption(" · ".join(b for b in bits if b))
+            if info.get("description"):
+                st.caption(info["description"])
+        with top[1].container(horizontal=True, horizontal_alignment="right"):
             if ui.button("Forward all", key=f"fa_{server}", disabled=n_fw == len(items)):
                 apply("forward", items)
-        with bulk[2]:
             if ui.button("Remove all", variant="destructive", key=f"ra_{server}", disabled=n_fw == 0):
                 apply("remove", items)
+        widths = [1, 1, 2, 1.4]
+        hdr = st.columns(widths)
+        hdr[0].markdown(right("**Port**"), unsafe_allow_html=True)
+        hdr[1].markdown("**Protocol**")
+        hdr[2].markdown("**Status**")
+        hdr[3].markdown(right("**Action**"), unsafe_allow_html=True)
         st.divider()
         for a in items:
             s = status(a)
-            c = st.columns([1, 1, 2, 1.4], vertical_alignment="center")
-            c[0].markdown(f"**{a['port']}**")
+            c = st.columns(widths, vertical_alignment="center")
+            c[0].markdown(right(f"<b>{a['port']}</b>"), unsafe_allow_html=True)
             c[1].write(a["proto"])
             text, color = BADGE[s]
             c[2].badge(text, color=color)
-            with c[3]:
+            with c[3].container(horizontal_alignment="right"):
                 if s == "forwarded":
                     if ui.button("Remove", variant="outline", key=f"rm_{a['port']}_{a['proto']}"):
                         apply("remove", [a])
