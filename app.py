@@ -84,10 +84,10 @@ def refresh(panel: bool = False) -> None:
 
 
 # ---- header
-h = st.columns([5, 1.2], vertical_alignment="center")
+h = st.columns([5, 2], vertical_alignment="center")
 h[0].markdown("### 🔌 PteroUPnP")
 h[0].caption(f"{node['name']} · {local_ip} → {external_ip}")
-with h[1]:
+with h[1].container(horizontal_alignment="right"):
     if ui.button("Refresh", variant="outline", key="refresh"):
         refresh(panel=True)
 
@@ -157,8 +157,9 @@ with m[3]:
 # ---- filters
 f = st.columns([3, 2], vertical_alignment="center")
 query = f[0].text_input("Search", placeholder="Search server or port", label_visibility="collapsed")
-with f[1]:
-    choice = ui.tabs(options=["All", "Forwarded", "Not forwarded"], default_value="All", key="filter") or "All"
+choice = f[1].segmented_control(
+    "Filter", ["All", "Forwarded", "Not forwarded"], default="All", label_visibility="collapsed"
+) or "All"
 
 
 def visible(a: dict) -> bool:
