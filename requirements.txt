@@ -1,3 +1,4 @@
 requests
 miniupnpc
-streamlit
+streamlit>=1.46
+streamlit-shadcn-ui
