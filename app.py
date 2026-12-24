@@ -24,6 +24,11 @@ st.markdown(
       .pt-head { height: 28px; line-height: 28px; font-size: 0.72rem; font-weight: 600;
                  letter-spacing: .06em; text-transform: uppercase; color: #a1a1aa; }
       .pt-row { border-top: 1px solid rgba(161,161,170,.18); }
+      .pt-rowm { display: none; }
+      /* border between rows: a hidden marker in the first cell tags the row's column block */
+      div[data-testid="stHorizontalBlock"]:has(.pt-rowm) {
+        border-top: 1px solid rgba(161,161,170,.18); padding-top: .35rem; margin-top: -.1rem;
+      }
       .pt-badge { display: inline-block; padding: 0 .6rem; height: 22px; line-height: 22px;
                   border-radius: 999px; font-size: .75rem; font-weight: 500; vertical-align: middle; }
       .pt-green { background: rgba(34,197,94,.15); color: #4ade80; }
@@ -233,13 +238,13 @@ def overview(info: dict, n_fw: int, total: int) -> str:
     stats = [
         stat("Server ID", info.get("identifier") or "–"),
         stat("State", "Suspended" if info.get("suspended") else "Active"),
+        stat("Owner", info.get("owner") or "–"),
+        stat("Egg", info.get("egg") or "–"),
         stat("Forwarded", f"{n_fw} / {total}"),
         stat("RAM", fmt_mb(info.get("memory"))),
         stat("CPU", f"{cpu}%" if cpu else "Unlimited"),
         stat("Disk", fmt_mb(info.get("disk"))),
     ]
-    if info.get("egg"):
-        stats.append(stat("Egg", info["egg"]))
     if info.get("created"):
         stats.append(stat("Created", info["created"]))
     if info.get("image"):
@@ -268,25 +273,28 @@ for server, items in shown.items():
             if ui.button("Remove all", variant="destructive", key=f"ra_{server}", disabled=n_fw == 0):
                 apply("remove", items)
         widths = [1, 1, 2, 1.4]
-        hdr = st.columns(widths, gap="small")
-        hdr[0].markdown(cell("Port", "pt-head pt-right"), unsafe_allow_html=True)
-        hdr[1].markdown(cell("Protocol", "pt-head"), unsafe_allow_html=True)
-        hdr[2].markdown(cell("Status", "pt-head"), unsafe_allow_html=True)
-        hdr[3].markdown(cell("", "pt-head"), unsafe_allow_html=True)
-        for a in items:
-            s = status(a)
-            c = st.columns(widths, gap="small", vertical_alignment="center")
-            c[0].markdown(cell(f"<b>{a['port']}</b>", "pt-right"), unsafe_allow_html=True)
-            c[1].markdown(cell(a["proto"]), unsafe_allow_html=True)
-            text, color = BADGE[s]
-            c[2].markdown(cell(f"<span class='pt-badge pt-{color}'>{text}</span>"), unsafe_allow_html=True)
-            with c[3]:
-                if s == "forwarded":
-                    if ui.button("Remove", variant="outline", key=f"rm_{a['port']}_{a['proto']}"):
-                        apply("remove", [a])
-                else:
-                    if ui.button("Forward", key=f"fw_{a['port']}_{a['proto']}"):
-                        apply("forward", [a])
+        with st.container(border=True):
+            hdr = st.columns(widths, gap="small")
+            hdr[0].markdown(cell("Port", "pt-head"), unsafe_allow_html=True)
+            hdr[1].markdown(cell("Protocol", "pt-head"), unsafe_allow_html=True)
+            hdr[2].markdown(cell("Status", "pt-head"), unsafe_allow_html=True)
+            hdr[3].markdown(cell("Action", "pt-head"), unsafe_allow_html=True)
+            for a in items:
+                s = status(a)
+                c = st.columns(widths, gap="small", vertical_alignment="center")
+                c[0].markdown(
+                    cell(f"<span class='pt-rowm'></span><b>{a['port']}</b>", "pt-right"), unsafe_allow_html=True
+                )
+                c[1].markdown(cell(a["proto"]), unsafe_allow_html=True)
+                text, color = BADGE[s]
+                c[2].markdown(cell(f"<span class='pt-badge pt-{color}'>{text}</span>"), unsafe_allow_html=True)
+                with c[3]:
+                    if s == "forwarded":
+                        if ui.button("Remove", variant="outline", key=f"rm_{a['port']}_{a['proto']}"):
+                            apply("remove", [a])
+                    else:
+                        if ui.button("Forward", key=f"fw_{a['port']}_{a['proto']}"):
+                            apply("forward", [a])
 
 # ---- stale
 if orphans:
