@@ -78,8 +78,9 @@ def load_allocations(node_id: int) -> list[dict]:
 
     rows = []
     for a in api_get_all(f"nodes/{node_id}/allocations"):
-        alias = a.get("alias") or ""
-        if not a["assigned"] or a["ip"] in IGNORE_IP or alias in IGNORE_ALIAS:
+        alias = a.get("alias") or a.get("ip_alias") or ""  # ip_alias: Pelican naming
+        assigned = a.get("assigned", a.get("server_id") is not None)
+        if not assigned or a["ip"] in IGNORE_IP or alias in IGNORE_ALIAS:
             continue
         first = alias.split()[0].upper() if alias else ""
         for proto in [first] if first in ("TCP", "UDP") else ["TCP", "UDP"]:

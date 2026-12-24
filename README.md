@@ -1,16 +1,16 @@
 # PteroUPnP
 
-A small [Streamlit](https://streamlit.io/) web UI that lists the port allocations of your [Pterodactyl Panel](https://pterodactyl.io/) node and lets you **manually forward them on your router via UPnP** and remove them again. Approved ports are stored in a SQLite database so they survive restarts.
+A small [Streamlit](https://streamlit.io/) web UI for **[Pterodactyl](https://pterodactyl.io/) and [Pelican](https://pelican.dev/)** game server panels. It lists the port allocations of your node and lets you **manually forward them on your router via UPnP**, and remove them again. Approved ports are stored in a SQLite database so they survive restarts.
 
 ## How It Works
 
 1. On startup the app detects the local IP and discovers the UPnP gateway (router)
 2. It queries the panel API to find which node matches this machine's IP
-3. It lists all assigned allocations of that node (with server name, port, protocol, alias)
+3. It lists all assigned allocations of that node (server name, port, protocol, alias)
 4. You click **Forward** to create a permanent UPnP mapping, or **Remove** to delete it
 5. Approved ports are saved in SQLite; on startup any approved mapping missing on the router (e.g. after a router reboot) is re-created
 
-Mappings whose allocation no longer exists in the panel show up under "Stale mappings" so you can remove them.
+Mappings whose allocation no longer exists in the panel appear under "Stale mappings" so you can remove them.
 
 ### Allocation Filtering
 
@@ -19,22 +19,32 @@ Mappings whose allocation no longer exists in the panel show up under "Stale map
 - Allocations on `127.0.0.1` are skipped
 - The first word of an alias sets the protocol: `tcp`, `udp`, or both if unspecified
 
+## Panel Compatibility
+
+| Panel       | Status                                                                 |
+|-------------|------------------------------------------------------------------------|
+| Pterodactyl | Supported                                                              |
+| Pelican     | Expected to work (same application API), but **untested**              |
+
+Pelican's application API closely mirrors Pterodactyl's, and the code accepts both the `alias` and `ip_alias` field names. If something differs in your Pelican version (server names showing `?`, missing allocations), please open an issue.
+
 ## Setup
 
 ### Requirements
 
 - A UPnP-enabled router
-- A Pterodactyl Application API key
-- The node's FQDN must resolve to its local or external IP (can also be set directly to an IP address)
+- A panel **Application API key** (Pterodactyl: Admin → Application API; Pelican: Admin → API Keys). It needs read access to nodes, allocations and servers.
+- The node's FQDN must resolve to this machine's local or external IP (it can also be set directly to an IP address)
+- This app must run on the same machine (or LAN) as the node, with access to the router
 
 ### Environment Variables
 
-| Variable      | Description                                         | Default                  |
-|---------------|-----------------------------------------------------|--------------------------|
-| `PANEL_URL`   | URL of your panel                                   | `http://localhost`       |
-| `API_KEY`     | Application API key                                 | (none)                   |
-| `UI_PASSWORD` | Optional password protecting the UI                 | (none, no login)         |
-| `DB_PATH`     | SQLite database location                            | `data/pteroupnp.db`      |
+| Variable      | Description                                    | Default             |
+|---------------|------------------------------------------------|---------------------|
+| `PANEL_URL`   | URL of your Pterodactyl / Pelican panel        | `http://localhost`  |
+| `API_KEY`     | Application API key                            | (none)              |
+| `UI_PASSWORD` | Optional password protecting the UI            | (none, no login)    |
+| `DB_PATH`     | SQLite database location                       | `data/pteroupnp.db` |
 
 ### Docker (Recommended)
 
@@ -60,6 +70,10 @@ Images are published to the GitHub Container Registry as `ghcr.io/<owner>/<repo>
 pip install -r requirements.txt
 PANEL_URL=http://your-panel.com API_KEY=your_key streamlit run app.py
 ```
+
+## Security
+
+Anyone who can open the web UI can open and close ports on your router. Set `UI_PASSWORD` and don't expose port 8501 to the internet; keep it on your LAN or behind a VPN/reverse proxy with TLS. The API key is only read from the environment and never shown in the UI.
 
 ## License
 
