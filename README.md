@@ -75,6 +75,10 @@ PANEL_URL=http://your-panel.com API_KEY=your_key streamlit run app.py
 
 Anyone who can open the web UI can open and close ports on your router. Set `UI_PASSWORD` and don't expose port 8501 to the internet; keep it on your LAN or behind a VPN/reverse proxy with TLS. The API key is only read from the environment and never shown in the UI.
 
+## Credits
+
+This project is a fork of [StrangeWill/pteroupnp](https://github.com/StrangeWill/pteroupnp) by William Roush, which provided the original automatic UPnP forwarding for Pterodactyl allocations. This fork replaces the automatic loop with a Streamlit UI and manual approval.
+
 ## License
 
 [MIT](LICENSE)
