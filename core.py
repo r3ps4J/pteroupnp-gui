@@ -74,6 +74,7 @@ def load_allocations(node_id: int) -> list[dict]:
     owner = {}
     for s in servers:
         limits = s.get("limits") or {}
+        rel = s.get("relationships") or {}
         info = {
             "identifier": s.get("identifier"),
             "description": s.get("description") or "",
@@ -82,10 +83,10 @@ def load_allocations(node_id: int) -> list[dict]:
             "cpu": limits.get("cpu"),
             "disk": limits.get("disk"),
             "image": (s.get("container") or {}).get("image"),
-            "egg": ((s.get("relationships") or {}).get("egg") or {}).get("attributes", {}).get("name"),
+            "egg": ((rel.get("egg") or {}).get("attributes") or {}).get("name"),
             "created": (s.get("created_at") or "")[:10],
         }
-        for a in s.get("relationships", {}).get("allocations", {}).get("data", []):
+        for a in (rel.get("allocations") or {}).get("data") or []:
             owner[a["attributes"]["id"]] = (s["name"], info)
 
     rows = []
