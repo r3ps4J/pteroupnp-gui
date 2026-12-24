@@ -48,21 +48,17 @@ Pelican's application API closely mirrors Pterodactyl's, and the code accepts bo
 
 ### Docker (Recommended)
 
-```bash
-cp docker-compose.example.yml docker-compose.yml
-```
-
-Edit `docker-compose.yml` to set `PANEL_URL` and `API_KEY` (and optionally `UI_PASSWORD`), then:
+Edit [docker-compose.yml](docker-compose.yml) to set `PANEL_URL` and `API_KEY` (and optionally `UI_PASSWORD`), then:
 
 ```bash
-docker compose up -d --build
+docker compose up -d
 ```
 
 Open `http://<host>:8501`. The database is stored in `./data`.
 
 > **Note:** `network_mode: host` is required so the container can reach the UPnP gateway.
 
-Images are published to the GitHub Container Registry as `ghcr.io/<owner>/<repo>` by GitHub Actions. To use one instead of building locally, replace `build: .` in the compose file with `image: ghcr.io/<owner>/<repo>:latest`.
+The compose file uses the image `ghcr.io/r3ps4j/pteroupnp:latest`, published to the GitHub Container Registry by GitHub Actions. To build locally instead, replace the `image:` line with `build: .`.
 
 ### Manual
 
