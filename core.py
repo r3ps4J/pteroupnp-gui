@@ -69,7 +69,7 @@ def find_current_node(upnp: miniupnpc.UPnP, local_ip: str) -> dict:
 
 def load_allocations(node_id: int) -> list[dict]:
     """Assigned, non-ignored allocations of the node, one entry per (port, protocol)."""
-    servers = api_get_all("servers", {"include": "allocations"})
+    servers = api_get_all("servers", {"include": "allocations,egg"})
     # allocation id -> server name
     owner = {}
     for s in servers:
@@ -81,6 +81,9 @@ def load_allocations(node_id: int) -> list[dict]:
             "memory": limits.get("memory"),
             "cpu": limits.get("cpu"),
             "disk": limits.get("disk"),
+            "image": (s.get("container") or {}).get("image"),
+            "egg": ((s.get("relationships") or {}).get("egg") or {}).get("attributes", {}).get("name"),
+            "created": (s.get("created_at") or "")[:10],
         }
         for a in s.get("relationships", {}).get("allocations", {}).get("data", []):
             owner[a["attributes"]["id"]] = (s["name"], info)
