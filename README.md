@@ -75,6 +75,12 @@ Anyone who can open the web UI can open and close ports on your router. Set `UI_
 
 This project is a fork of [StrangeWill/pteroupnp](https://github.com/StrangeWill/pteroupnp) by William Roush, which provided the original automatic UPnP forwarding for Pterodactyl allocations. This fork replaces the automatic loop with a Streamlit UI and manual approval.
 
+## AI Usage
+This was vibe coded. Because I couldn't be bothered to spend a lot of time on setting it up and just needed something simple for my home server.
+
+## Contributing
+If you wish to contribute feel free to do so by opening a pull request.
+
 ## License
 
 [MIT](LICENSE)
