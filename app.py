@@ -25,9 +25,6 @@ st.markdown(
                  letter-spacing: .06em; text-transform: uppercase; color: #a1a1aa; }
       .pt-row { border-top: 1px solid rgba(161,161,170,.18); }
       .pt-rowm { display: none; }
-      /* Streamlit gives every markdown container margin-bottom:-1rem to cancel the trailing <p> margin.
-         Our cells are <div>s (no <p>), so that negative margin just pulls the content up. Reset it. */
-      div[data-testid="stMarkdownContainer"]:has(.pt-cell) { margin-bottom: 0 !important; }
       /* border between rows: a hidden marker in the first cell tags the row's column block */
       div[data-testid="stHorizontalBlock"]:has(.pt-rowm) {
         border-top: 1px solid rgba(161,161,170,.18); padding-top: .35rem;
@@ -270,7 +267,7 @@ for server, items in shown.items():
     info = items[0].get("info") or {}
     with st.expander(f"**{server}**", expanded=bool(query.strip())):
         top = st.columns([5, 3])
-        top[0].markdown(overview(info, n_fw, len(items)), unsafe_allow_html=True)
+        top[0].html(overview(info, n_fw, len(items)))
         with top[1].container(horizontal=True, horizontal_alignment="right"):
             if ui.button("Forward all", key=f"fa_{server}", disabled=n_fw == len(items)):
                 apply("forward", items)
@@ -280,20 +277,18 @@ for server, items in shown.items():
         with st.container(border=True):
             hdr = st.columns(widths, gap="small")
             for col, title in zip(hdr, ["Port", "Protocol", "Bind IP", "Primary", "Status", "Forwarded since", "Action"]):
-                col.markdown(cell(title, "pt-head"), unsafe_allow_html=True)
+                col.html(cell(title, "pt-head"))
             for a in items:
                 s = status(a)
                 c = st.columns(widths, gap="small", vertical_alignment="center")
-                c[0].markdown(
-                    cell(f"<span class='pt-rowm'></span><b>{a['port']}</b>", "pt-right"), unsafe_allow_html=True
-                )
-                c[1].markdown(cell(a["proto"]), unsafe_allow_html=True)
-                c[2].markdown(cell(a["ip"]), unsafe_allow_html=True)
-                c[3].markdown(cell("★ Primary" if a.get("primary") else ""), unsafe_allow_html=True)
+                c[0].html(cell(f"<span class='pt-rowm'></span><b>{a['port']}</b>", "pt-right"))
+                c[1].html(cell(a["proto"]))
+                c[2].html(cell(a["ip"]))
+                c[3].html(cell("★ Primary" if a.get("primary") else ""))
                 text, color = BADGE[s]
-                c[4].markdown(cell(f"<span class='pt-badge pt-{color}'>{text}</span>"), unsafe_allow_html=True)
+                c[4].html(cell(f"<span class='pt-badge pt-{color}'>{text}</span>"))
                 since = since_map.get((a["port"], a["proto"]))
-                c[5].markdown(cell(since[:16] if since else "–"), unsafe_allow_html=True)
+                c[5].html(cell(since[:16] if since else "–"))
                 with c[6]:
                     if s == "forwarded":
                         if ui.button("Remove", variant="outline", key=f"rm_{a['port']}_{a['proto']}"):
