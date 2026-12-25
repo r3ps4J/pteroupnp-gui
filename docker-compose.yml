@@ -1,5 +1,5 @@
 services:
-  ptero-upnp:
+  pteroupnp-gui:
     image: ghcr.io/r3ps4j/pteroupnp-gui:latest
     network_mode: host # required to reach the UPnP gateway; UI on http://<host>:8180
     restart: unless-stopped
