@@ -33,7 +33,7 @@ Pelican's application API closely mirrors Pterodactyl's, and the backend accepts
 ### Requirements
 
 - A UPnP-enabled router
-- A panel **Application API key** (Pterodactyl: Admin → Application API; Pelican: Admin → API Keys). It needs read access to nodes, allocations and servers.
+- A panel **Application API key** (Pterodactyl: Admin → Application API; Pelican: Admin → API Keys). It needs read access to **Nodes**, **Allocations**, and **Servers** (plus optional read access to **Eggs** and **Users** to show each server's egg and owner).
 - The node's FQDN must resolve to this machine's local or external IP (it can also be set directly to an IP address)
 - This app must run on the same machine (or LAN) as the node, with access to the router
 
