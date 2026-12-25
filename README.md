@@ -1,14 +1,14 @@
 # PteroUPnP
 
-A small [Streamlit](https://streamlit.io/) web UI for **[Pterodactyl](https://pterodactyl.io/) and [Pelican](https://pelican.dev/)** game server panels. It lists the port allocations of your node and lets you **manually forward them on your router via UPnP**, and remove them again. Approved ports are stored in a SQLite database so they survive restarts.
+A lightweight Go + SvelteKit web UI for **[Pterodactyl](https://pterodactyl.io/) and [Pelican](https://pelican.dev/)** game server panels. It lists the port allocations of your node and lets you **manually forward them on your router via UPnP**, and remove them again. Approved ports are stored in a SQLite database so they survive restarts.
 
 ## How It Works
 
-1. On startup the app detects the local IP and discovers the UPnP gateway (router)
+1. On startup the backend detects the local IP and discovers the UPnP gateway (router)
 2. It queries the panel API to find which node matches this machine's IP
-3. It lists all assigned allocations of that node (server name, port, protocol, alias)
-4. You click **Forward** to create a permanent UPnP mapping, or **Remove** to delete it
-5. Approved ports are saved in SQLite; on startup any approved mapping missing on the router (e.g. after a router reboot) is re-created
+3. It re-applies any previously approved mappings that are missing on the router (e.g. after a router reboot)
+4. The embedded web UI lists each server and its assigned allocations (port, protocol, bind IP, primary flag, status, forwarded timestamp)
+5. You click **Forward** or **Forward all** to create a permanent UPnP mapping, or **Remove** / **Remove all** to delete it
 
 Mappings whose allocation no longer exists in the panel appear under "Stale mappings" so you can remove them.
 
@@ -21,12 +21,12 @@ Mappings whose allocation no longer exists in the panel appear under "Stale mapp
 
 ## Panel Compatibility
 
-| Panel       | Status                                                                 |
-|-------------|------------------------------------------------------------------------|
-| Pterodactyl | Supported                                                              |
-| Pelican     | Expected to work (same application API), but **untested**              |
+| Panel       | Status                                                    |
+|-------------|-----------------------------------------------------------|
+| Pterodactyl | Supported                                                 |
+| Pelican     | Expected to work (same application API), but **untested** |
 
-Pelican's application API closely mirrors Pterodactyl's, and the code accepts both the `alias` and `ip_alias` field names. If something differs in your Pelican version (server names showing `?`, missing allocations), please open an issue.
+Pelican's application API closely mirrors Pterodactyl's, and the backend accepts both the `alias` and `ip_alias` field names as well as `assigned` or `server_id` presence. If something differs in your Pelican version (server names showing `?`, missing allocations), please open an issue.
 
 ## Setup
 
@@ -39,12 +39,13 @@ Pelican's application API closely mirrors Pterodactyl's, and the code accepts bo
 
 ### Environment Variables
 
-| Variable      | Description                                    | Default             |
-|---------------|------------------------------------------------|---------------------|
-| `PANEL_URL`   | URL of your Pterodactyl / Pelican panel        | `http://localhost`  |
-| `API_KEY`     | Application API key                            | (none)              |
-| `UI_PASSWORD` | Optional password protecting the UI            | (none, no login)    |
-| `DB_PATH`     | SQLite database location                       | `data/pteroupnp.db` |
+| Variable      | Description                               | Default             |
+|---------------|-------------------------------------------|---------------------|
+| `PANEL_URL`   | URL of your Pterodactyl / Pelican panel   | `http://localhost`  |
+| `API_KEY`     | Application API key                       | (none)              |
+| `UI_PASSWORD` | Optional password protecting the UI       | (none, no login)    |
+| `DB_PATH`     | SQLite database location                  | `data/pteroupnp.db` |
+| `PORT`        | HTTP port the web UI and API listen on    | `8180`              |
 
 ### Docker (Recommended)
 
@@ -54,32 +55,41 @@ Edit [docker-compose.yml](docker-compose.yml) to set `PANEL_URL` and `API_KEY` (
 docker compose up -d
 ```
 
-Open `http://<host>:8501`. The database is stored in `./data`.
+Open `http://<host>:8180`. The database is stored in `./data`.
 
 > **Note:** `network_mode: host` is required so the container can reach the UPnP gateway.
 
-The compose file uses the image `ghcr.io/r3ps4j/pteroupnp:latest`, published to the GitHub Container Registry by GitHub Actions. To build locally instead, replace the `image:` line with `build: .`.
+The compose file uses the image `ghcr.io/r3ps4j/pteroupnp-gui:latest`, published to the GitHub Container Registry by GitHub Actions. To build locally instead, replace the `image:` line with `build: .`.
 
-### Manual
+### Manual Build
+
+Requires **Node.js 22+** and **Go 1.24+**:
 
 ```bash
-pip install -r requirements.txt
-PANEL_URL=http://your-panel.com API_KEY=your_key streamlit run app.py
+cd frontend && npm ci && npm run build && cd ..
+go build -o pteroupnp .
+PANEL_URL=http://your-panel.com API_KEY=your_key ./pteroupnp
+```
+
+### Development
+
+Run the Go backend and the Vite dev server side by side (Vite proxies `/api` to `localhost:8180`):
+
+```bash
+PANEL_URL=http://your-panel.com API_KEY=your_key go run .
+```
+
+```bash
+cd frontend && npm run dev
 ```
 
 ## Security
 
-Anyone who can open the web UI can open and close ports on your router. Set `UI_PASSWORD` and don't expose port 8501 to the internet; keep it on your LAN or behind a VPN/reverse proxy with TLS. The API key is only read from the environment and never shown in the UI.
+Anyone who can open the web UI can open and close ports on your router. Set `UI_PASSWORD` and don't expose port 8180 to the internet; keep it on your LAN or behind a VPN/reverse proxy with TLS. The API key is only read from the environment and never sent to the browser.
 
 ## Credits
 
-This project is a fork of [StrangeWill/pteroupnp](https://github.com/StrangeWill/pteroupnp) by William Roush, which provided the original automatic UPnP forwarding for Pterodactyl allocations. This fork replaces the automatic loop with a Streamlit UI and manual approval.
-
-## AI Usage
-This was vibe coded. Because I couldn't be bothered to spend a lot of time on setting it up and just needed something simple for my home server.
-
-## Contributing
-If you wish to contribute feel free to do so by opening a pull request.
+This project is a fork of [StrangeWill/pteroupnp](https://github.com/StrangeWill/pteroupnp) by William Roush, which provided the original automatic UPnP forwarding for Pterodactyl allocations. This fork has been rewritten in Go with a SvelteKit + shadcn-svelte UI and manual approval.
 
 ## License
 

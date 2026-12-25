@@ -1,23 +1,24 @@
-FROM python:3.13-slim
+FROM node:22-alpine AS frontend
+WORKDIR /src/frontend
+COPY frontend/package*.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
 
-# miniupnpc is a C extension and needs gcc to build from source
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    gcc \
-    && rm -rf /var/lib/apt/lists/*
+FROM golang:1.24-alpine AS backend
+WORKDIR /src
+COPY go.mod ./
+COPY main.go ./
+COPY internal/ ./internal/
+COPY --from=frontend /src/frontend/build ./frontend/build
+RUN go mod tidy && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /pteroupnp .
 
-WORKDIR /app
+FROM gcr.io/distroless/static-debian12
+COPY --from=backend /pteroupnp /pteroupnp
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-
-# gcc is only needed to build miniupnpc, remove it after to keep the image lean
-RUN apt-get purge -y gcc && apt-get autoremove -y
-
-COPY core.py app.py ./
-
-ENV PYTHONUNBUFFERED=1
 ENV DB_PATH=/data/pteroupnp.db
+ENV PORT=8180
 VOLUME /data
+EXPOSE 8180
 
-EXPOSE 8501
-CMD ["streamlit", "run", "app.py", "--server.port=8501", "--server.address=0.0.0.0", "--server.headless=true"]
+ENTRYPOINT ["/pteroupnp"]

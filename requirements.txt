@@ -1,4 +1,0 @@
-requests
-miniupnpc
-streamlit>=1.46
-streamlit-shadcn-ui

@@ -1,11 +1,12 @@
 services:
   ptero-upnp:
     image: ghcr.io/r3ps4j/pteroupnp-gui:latest
-    network_mode: host # required to reach the UPnP gateway; UI on http://<host>:8501
+    network_mode: host # required to reach the UPnP gateway; UI on http://<host>:8180
     restart: unless-stopped
     environment:
       - PANEL_URL=http://localhost
       - API_KEY=
       - UI_PASSWORD= # optional, leave empty to disable
+      - PORT=8180
     volumes:
       - ./data:/data
