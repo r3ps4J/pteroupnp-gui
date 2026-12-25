@@ -25,9 +25,12 @@ st.markdown(
                  letter-spacing: .06em; text-transform: uppercase; color: #a1a1aa; }
       .pt-row { border-top: 1px solid rgba(161,161,170,.18); }
       .pt-rowm { display: none; }
+      /* Streamlit gives every markdown container margin-bottom:-1rem to cancel the trailing <p> margin.
+         Our cells are <div>s (no <p>), so that negative margin just pulls the content up. Reset it. */
+      div[data-testid="stMarkdownContainer"]:has(.pt-cell) { margin-bottom: 0 !important; }
       /* border between rows: a hidden marker in the first cell tags the row's column block */
       div[data-testid="stHorizontalBlock"]:has(.pt-rowm) {
-        border-top: 1px solid rgba(161,161,170,.18); padding-top: .35rem; margin-top: -.1rem;
+        border-top: 1px solid rgba(161,161,170,.18); padding-top: .35rem;
       }
       .pt-badge { display: inline-block; padding: 0 .6rem; height: 22px; line-height: 22px;
                   border-radius: 999px; font-size: .75rem; font-weight: 500; vertical-align: middle; }
