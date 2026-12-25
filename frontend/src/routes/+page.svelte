@@ -383,7 +383,7 @@
 			<section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
 				<Card.Root class="py-3 gap-1">
 					<Card.Header class="px-4 py-0">
-						<Card.Description class="text-xs">Forwarded</Card.Description>
+						<Card.Description class="text-xs">✅ Forwarded</Card.Description>
 					</Card.Header>
 					<Card.Content class="px-4 py-0">
 						<p class="text-2xl font-semibold tabular-nums">{summary.forwarded}</p>
@@ -391,7 +391,7 @@
 				</Card.Root>
 				<Card.Root class="py-3 gap-1">
 					<Card.Header class="px-4 py-0">
-						<Card.Description class="text-xs">Not forwarded</Card.Description>
+						<Card.Description class="text-xs">⬜ Not forwarded</Card.Description>
 					</Card.Header>
 					<Card.Content class="px-4 py-0">
 						<p class="text-2xl font-semibold tabular-nums">{summary.pending}</p>
@@ -399,7 +399,7 @@
 				</Card.Root>
 				<Card.Root class="py-3 gap-1">
 					<Card.Header class="px-4 py-0">
-						<Card.Description class="text-xs">Missing on router</Card.Description>
+						<Card.Description class="text-xs">⚠️ Missing on router</Card.Description>
 					</Card.Header>
 					<Card.Content class="px-4 py-0">
 						<p class="text-2xl font-semibold tabular-nums">{summary.missing}</p>
@@ -407,7 +407,7 @@
 				</Card.Root>
 				<Card.Root class="py-3 gap-1">
 					<Card.Header class="px-4 py-0">
-						<Card.Description class="text-xs">Stale</Card.Description>
+						<Card.Description class="text-xs">🗑️ Stale</Card.Description>
 					</Card.Header>
 					<Card.Content class="px-4 py-0">
 						<p class="text-2xl font-semibold tabular-nums">{summary.stale}</p>

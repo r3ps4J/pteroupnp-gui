@@ -83,6 +83,20 @@ PANEL_URL=http://your-panel.com API_KEY=your_key go run .
 cd frontend && npm run dev
 ```
 
+To preview the UI standalone with mock data (without running Go or connecting to a panel/router), set `VITE_MOCK=1` and open `http://localhost:5173`:
+
+```bash
+cd frontend && VITE_MOCK=1 npm run dev
+```
+
+In PowerShell on Windows:
+
+```powershell
+cd frontend
+$env:VITE_MOCK = "1"
+npm run dev
+```
+
 ## Security
 
 Anyone who can open the web UI can open and close ports on your router. Set `UI_PASSWORD` and don't expose port 8180 to the internet; keep it on your LAN or behind a VPN/reverse proxy with TLS. The API key is only read from the environment and never sent to the browser.
