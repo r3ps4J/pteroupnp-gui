@@ -25,6 +25,7 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import * as Collapsible from '#lib/components/ui/collapsible/index.js';
+	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 
 	type FilterTab = 'all' | 'forwarded' | 'not-forwarded';
@@ -44,8 +45,21 @@
 	let filter = $state<FilterTab>('all');
 	let openServers = new SvelteSet<string>();
 	let busyKeys = new SvelteSet<string>();
+	let selectedKeys = new SvelteSet<string>();
 
 	const portKey = (p: PortRef) => `${p.port}:${p.proto}`;
+
+	function togglePort(p: PortRef, checked: boolean) {
+		const k = portKey(p);
+		if (checked) selectedKeys.add(k);
+		else selectedKeys.delete(k);
+	}
+
+	function toggleServerPorts(ports: PortEntry[], checked: boolean) {
+		for (const p of ports) {
+			togglePort(p, checked);
+		}
+	}
 
 	function isBusy(p: PortRef): boolean {
 		return busyKeys.has(portKey(p));
@@ -163,6 +177,7 @@
 			} else {
 				toast.success(`${verb} ${res.ok} port${res.ok === 1 ? '' : 's'}`);
 			}
+			for (const k of keys) selectedKeys.delete(k);
 			await loadAll();
 		} catch (e) {
 			if (e instanceof UnauthorizedError) {
@@ -203,12 +218,28 @@
 		return servers
 			.map((srv) => {
 				const visiblePorts = srv.ports.filter((p) => matchesPort(srv, p, q));
+				const selectedPorts = visiblePorts.filter((p) => selectedKeys.has(portKey(p)));
+				const hasSelection = selectedPorts.length > 0;
+				const allSelected =
+					visiblePorts.length > 0 && selectedPorts.length === visiblePorts.length;
+				const someSelected = hasSelection && !allSelected;
+				const toForward = srv.ports.filter((p) => p.status !== 'forwarded');
+				const toRemove = srv.ports.filter((p) => p.status !== 'pending');
+				const forwardTargets = hasSelection
+					? selectedPorts.filter((p) => p.status !== 'forwarded')
+					: toForward;
+				const removeTargets = hasSelection
+					? selectedPorts.filter((p) => p.status !== 'pending')
+					: toRemove;
 				return {
 					server: srv,
 					visiblePorts,
 					forwardedCount: srv.ports.filter((p) => p.status === 'forwarded').length,
-					toForward: srv.ports.filter((p) => p.status !== 'forwarded'),
-					toRemove: srv.ports.filter((p) => p.status !== 'pending')
+					hasSelection,
+					allSelected,
+					someSelected,
+					forwardTargets,
+					removeTargets
 				};
 			})
 			.filter((entry) => entry.visiblePorts.length > 0);
@@ -412,7 +443,7 @@
 				</Card.Root>
 			{:else}
 				<section class="space-y-3">
-					{#each filteredServers as { server, visiblePorts, forwardedCount, toForward, toRemove } (server.name)}
+					{#each filteredServers as { server, visiblePorts, forwardedCount, hasSelection, allSelected, someSelected, forwardTargets, removeTargets } (server.name)}
 						<Card.Root class="py-0 gap-0 overflow-hidden">
 							<Collapsible.Root
 								open={isServerOpen(server.name)}
@@ -495,21 +526,39 @@
 										</div>
 
 										<div class="flex items-center gap-2 shrink-0">
-											<Button
-												size="sm"
-												disabled={isServerBusy(server) || toForward.length === 0}
-												onclick={() => runAction('forward', toForward)}
-											>
-												Forward all
-											</Button>
-											<Button
-												variant="destructive"
-												size="sm"
-												disabled={isServerBusy(server) || toRemove.length === 0}
-												onclick={() => runAction('remove', toRemove)}
-											>
-												Remove all
-											</Button>
+											{#if hasSelection}
+												<Button
+													size="sm"
+													disabled={isServerBusy(server) || forwardTargets.length === 0}
+													onclick={() => runAction('forward', forwardTargets)}
+												>
+													Forward selected{forwardTargets.length > 0 ? ` (${forwardTargets.length})` : ''}
+												</Button>
+												<Button
+													variant="destructive"
+													size="sm"
+													disabled={isServerBusy(server) || removeTargets.length === 0}
+													onclick={() => runAction('remove', removeTargets)}
+												>
+													Remove selected{removeTargets.length > 0 ? ` (${removeTargets.length})` : ''}
+												</Button>
+											{:else}
+												<Button
+													size="sm"
+													disabled={isServerBusy(server) || forwardTargets.length === 0}
+													onclick={() => runAction('forward', forwardTargets)}
+												>
+													Forward all
+												</Button>
+												<Button
+													variant="destructive"
+													size="sm"
+													disabled={isServerBusy(server) || removeTargets.length === 0}
+													onclick={() => runAction('remove', removeTargets)}
+												>
+													Remove all
+												</Button>
+											{/if}
 										</div>
 									</div>
 
@@ -518,6 +567,14 @@
 										<Table.Root>
 											<Table.Header>
 												<Table.Row>
+													<Table.Head class="w-10">
+														<Checkbox
+															checked={allSelected}
+															indeterminate={someSelected}
+															onCheckedChange={(v) => toggleServerPorts(visiblePorts, Boolean(v))}
+															aria-label="Select all ports"
+														/>
+													</Table.Head>
 													<Table.Head class="w-24">Port</Table.Head>
 													<Table.Head class="w-20">Protocol</Table.Head>
 													<Table.Head>Bind IP</Table.Head>
@@ -530,6 +587,13 @@
 											<Table.Body>
 												{#each visiblePorts as p (portKey(p))}
 													<Table.Row>
+														<Table.Cell>
+															<Checkbox
+																checked={selectedKeys.has(portKey(p))}
+																onCheckedChange={(v) => togglePort(p, Boolean(v))}
+																aria-label="Select port {p.port} {p.proto}"
+															/>
+														</Table.Cell>
 														<Table.Cell class="text-right tabular-nums font-medium">
 															{p.port}
 														</Table.Cell>
