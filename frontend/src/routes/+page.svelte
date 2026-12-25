@@ -8,7 +8,6 @@
 	import Search from '@lucide/svelte/icons/search';
 	import AlertCircle from '@lucide/svelte/icons/alert-circle';
 	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
-	import Plug from '@lucide/svelte/icons/plug';
 	import {
 		api,
 		UnauthorizedError,
@@ -233,7 +232,7 @@
 		},
 		pending: {
 			label: 'Not forwarded',
-			cls: 'bg-zinc-500/15 text-zinc-400 border-zinc-500/25'
+			cls: 'bg-neutral-500/15 text-neutral-400 border-neutral-500/25'
 		},
 		missing: {
 			label: 'Missing on router',
@@ -257,9 +256,8 @@
 	<div class="min-h-screen flex items-center justify-center px-4">
 		<Card.Root class="w-full max-w-sm">
 			<Card.Header>
-				<Card.Title class="flex items-center gap-2 text-lg">
-					<Plug class="size-4" />
-					Welcome to PteroUPnP
+				<Card.Title class="text-lg">
+					🔌 Welcome to PteroUPnP
 				</Card.Title>
 				<Card.Description>Enter the password to manage your port forwards.</Card.Description>
 			</Card.Header>
@@ -287,9 +285,8 @@
 		<!-- Header -->
 		<header class="flex items-center justify-between gap-4">
 			<div>
-				<h1 class="text-xl font-semibold tracking-tight flex items-center gap-2">
-					<Plug class="size-5" />
-					PteroUPnP
+				<h1 class="text-xl font-semibold tracking-tight">
+					🔌 PteroUPnP
 				</h1>
 				{#if appState?.node}
 					<p class="text-xs text-muted-foreground mt-0.5">
